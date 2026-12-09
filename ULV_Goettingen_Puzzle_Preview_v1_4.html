@@ -149,7 +149,6 @@ details>summary:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
 <nav class="languages" aria-label="Language"><button class="lang" data-lang="de" aria-pressed="true">DE</button><button class="lang" data-lang="en" aria-pressed="false">EN</button><button class="lang" data-lang="ru" aria-pressed="false">RU</button><button class="theme-btn" type="button" aria-label=""></button></nav></header>
 
 <section class="hero">
- <div class="eyebrow" data-i18n="eyebrow"></div>
  <h1>Göttingen Puzzle</h1>
  <p class="subtitle" data-i18n="subtitle"></p>
  <p class="notice" data-i18n="previewNote"></p>
@@ -530,7 +529,7 @@ function render(now){
    if(!p.placed&&!cfg.outline){ctx.lineWidth=.8/view.s;ctx.strokeStyle='rgba(255,255,255,.28)';ctx.save();ctx.translate(.8/view.s,.8/view.s);ctx.stroke(p.path);ctx.restore();}
   }
   /* soft flash when pieces join / lock */
-  for(const f of flashes){const age=(now-f.t0)/700;if(age>=1)continue;ctx.save();ctx.globalAlpha=(1-age)*.95;for(const id of f.ids){const q=pieces[id];base(q.x,q.y);ctx.shadowColor=col.gold2;ctx.shadowBlur=(6+14*(1-age))*dpr;ctx.lineWidth=(2+4*(1-age))/view.s;ctx.strokeStyle=col.gold2;ctx.stroke(q.path);}ctx.restore();}
+  for(const f of flashes){const age=(now-f.t0)/700;if(age>=1)continue;ctx.save();ctx.globalAlpha=(1-age)*.4;for(const id of f.ids){const q=pieces[id];base(q.x,q.y);ctx.shadowColor=col.gold2;ctx.shadowBlur=(1+3*(1-age))*dpr;ctx.lineWidth=(.9+.9*(1-age))/view.s;ctx.strokeStyle=col.gold2;ctx.stroke(q.path);}ctx.restore();}
   /* hint overlay */
   if(hintPiece&&hintMode>0&&!auto.on&&!solved){
    const ph=(now%1100)/1100,pulse=.5+.5*Math.sin(ph*Math.PI*2);
@@ -634,7 +633,7 @@ function setLanguage(l){
  $('#zin').setAttribute('aria-label',t('zIn'));$('#zout').setAttribute('aria-label',t('zOut'));$('#zfit').setAttribute('aria-label',t('zFit'));
  $('#tourismLink').setAttribute('aria-label',t('bA')+' '+t('bB')+' — '+t('tooltip'));$('#ytLink').setAttribute('aria-label',t('ytTip'));
  $('#vclose').setAttribute('aria-label',t('close'));
- $('#status').textContent=t(statusKey);$('#hintNote').textContent=t('n'+hintMode);$('#verLine').textContent=t('footer')+' · '+JG_VERSION;
+ $('#status').textContent=t(statusKey);$('#hintNote').textContent=t('n'+hintMode);$('#verLine').textContent=t('footer');
  if($('#tip').classList.contains('show'))$('#tip').textContent=t(tipKey);
  renderFinale();syncTheme();fontStatus();if(lastCheck)showCheck(lastCheck);
 }
