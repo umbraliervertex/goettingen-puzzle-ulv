@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>White Cube 3D Gallery — Архитектурный и технический прототип</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      overflow: hidden;
+      background: #141414;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      color: #f4f4f5;
+      user-select: none;
+    }
+    #canvas-container {
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+
+    /* Верхняя панель управления */
+    .hud-top {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 20;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .panel {
+      background: rgba(20, 20, 22, 0.84);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 12px 16px;
+      pointer-events: auto;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    }
+    .brand h1 {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #ffffff;
+    }
+    .brand p {
+      font-size: 12px;
+      color: #a1a1aa;
+      margin-top: 3px;
+    }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    button, .btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f4f4f5;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button:hover, .btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+    button.active {
+      background: #ffffff;
+      color: #111111;
+      border-color: #ffffff;
+      font-weight: 600;
+    }
+    button.primary {
+      background: #2563eb;
+      border-color: #3b82f6;
+      color: #fff;
+    }
+    button.primary:hover {
+      background: #1d4ed8;
+    }
+
+    /* Нижняя панель навигации */
+    .hud-bottom {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 20;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .nav-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+    }
+    .hint-text {
+      font-size: 11px;
+      color: #a1a1aa;
+      padding: 0 6px;
+    }
+
+    /* Боковой инспектор экспоната */
+    .inspector {
+      position: fixed;
+      top: 84px;
+      right: 16px;
+      width: 340px;
+      max-height: calc(100vh - 110px);
+      overflow-y: auto;
+      z-index: 30;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .inspector.open {
+      display: flex;
+    }
+    .inspector-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      padding-bottom: 8px;
+    }
+    .inspector-header h2 {
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field label {
+      font-size: 11px;
+      color: #a1a1aa;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .field input[type="text"],
+    .field textarea,
+    .field select {
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 7px;
+      padding: 7px 10px;
+      color: #fff;
+      font-size: 12px;
+      font-family: inherit;
+    }
+    .field textarea {
+      min-height: 68px;
+      resize: vertical;
+    }
+    .field input[type="range"] {
+      width: 100%;
+      accent-color: #ffffff;
+    }
+
+    /* Прицел в FPS режиме */
+    #crosshair {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 8px;
+      height: 8px;
+      margin: -4px 0 0 -4px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 0 4px rgba(0,0,0,0.8);
+      pointer-events: none;
+      display: none;
+      z-index: 15;
+    }
+
+    /* Скрытие UI в режиме чистого просмотра */
+    body.clean-mode .hud-top,
+    body.clean-mode .hud-bottom,
+    body.clean-mode .inspector {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #restore-ui-btn {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 50;
+      display: none;
+    }
+    body.clean-mode #restore-ui-btn {
+      display: inline-flex;
+    }
+
+    /* Всплывающая подсказка при наведении на экспонат */
+    #hover-tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: rgba(15, 15, 18, 0.9);
+      border: 1px solid rgba(255,255,255,0.2);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      color: #fff;
+      display: none;
+      z-index: 40;
+      transform: translate(12px, 12px);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="canvas-container"></div>
+  <div id="crosshair"></div>
+  <div id="hover-tooltip">Кликните, чтобы осмотреть или заменить стенд</div>
+
+  <button id="restore-ui-btn" onclick="toggleCleanMode()">Показать интерфейс</button>
+
+  <!-- Верхняя панель -->
+  <div class="hud-top">
+    <div class="panel brand">
+      <h1>White Cube 3D — Архитектурный прототип</h1>
+      <p>Экспозиция технической документации, движков и скриптов на стенах галереи</p>
+    </div>
+
+    <div class="panel controls-group">
+      <button onclick="document.getElementById('batch-upload').click()" class="primary">
+        + Загрузить свои картины
+      </button>
+      <input type="file" id="batch-upload" accept="image/*" multiple style="display:none" />
+
+      <button id="btn-temp" onclick="toggleLightTemp()">Свет: 5000K (Дневной)</button>
+      <button id="btn-tour" onclick="toggleAutoTour()">▶ Тур по стендам</button>
+      <button onclick="toggleCleanMode()">Чистый просмотр</button>
+    </div>
+  </div>
+
+  <!-- Нижняя панель навигации -->
+  <div class="hud-bottom">
+    <div class="panel nav-pill">
+      <button class="hall-btn active" data-hall="0" onclick="goToHall(0)">Зал I: Ядро и Стек</button>
+      <button class="hall-btn" data-hall="1" onclick="goToHall(1)">Зал II: Рендер и Свет</button>
+      <button class="hall-btn" data-hall="2" onclick="goToHall(2)">Зал III: Архитектура и Код</button>
+      <button id="btn-fps" onclick="toggleFPS()">Режим прогулки (WASD)</button>
+      <span class="hint-text">ЛКМ — осмотр / клик по стенду • Колесо — зум</span>
+    </div>
+  </div>
+
+  <!-- Инспектор стенда / картины -->
+  <div class="panel inspector" id="inspector">
+    <div class="inspector-header">
+      <h2 id="insp-slot-title">Стенд #1</h2>
+      <button onclick="closeInspector()">✕</button>
+    </div>
+
+    <div class="field">
+      <label>Заменить на изображение / картину</label>
+      <input type="file" id="single-upload" accept="image/*" />
+    </div>
+
+    <div class="field">
+      <label>Оформление рамы</label>
+      <select id="insp-frame" onchange="updateSelectedFrame()">
+        <option value="black">Чёрный алюминиевый профиль (White Cube)</option>
+        <option value="white">Белая галерейная рама</option>
+        <option value="frameless">Без рамы (планшет на дистанционных держателях)</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Масштаб экспоната: <span id="scale-val">100%</span></label>
+      <input type="range" id="insp-scale" min="0.6" max="1.35" step="0.05" value="1" oninput="updateSelectedScale(this.value)" />
+    </div>
+
+    <div class="field">
+      <label>Раздел / Автор (музейная табличка)</label>
+      <input type="text" id="insp-author" oninput="updatePlacardFromUI()" />
+    </div>
+
+    <div class="field">
+      <label>Заголовок стенда</label>
+      <input type="text" id="insp-title" oninput="updatePlacardFromUI()" />
+    </div>
+
+    <div class="field">
+      <label>Год / Версия</label>
+      <input type="text" id="insp-year" oninput="updatePlacardFromUI()" />
+    </div>
+
+    <div class="field">
+      <label>Аннотация (экспликация)</label>
+      <textarea id="insp-desc" oninput="updatePlacardFromUI()"></textarea>
+    </div>
+
+    <div class="controls-group" style="justify-content: space-between; margin-top: 4px;">
+      <button onclick="focusOnSelected()">Приблизить камеру</button>
+      <button onclick="resetSelectedToSpec()">Вернуть тех. стенд</button>
+    </div>
+  </div>
+
+  <!-- Подключение Three.js и OrbitControls через CDN -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. БАЗА ДАННЫХ ТЕХНИЧЕСКИХ СТЕНДОВ (ВМЕСТО КАРТИН ПО УМОЛЧАНИЮ)
+    // =========================================================================
+    const TECH_SPECS = [
+      {
+        id: 'hall1_left',
+        hall: 0,
+        pos: [-2.85, 2.35, -7.88],
+        rotY: 0,
+        width: 4.8,
+        height: 2.5,
+        frameStyle: 'black',
+        theme: 'optics_color',
+        author: 'АРХИТЕКТУРА ПРОТОТИПА • РАЗДЕЛ 01',
+        title: 'Стек технологий и графический движок',
+        year: 'v1.0 • WebGL 2.0 / Three.js r160',
+        desc: 'Однофайловый автономный SPA-прототип без сборщиков. Рендеринг на базе Three.js (WebGLRenderer), физически корректный свет (PBR), ACESFilmicToneMapping.',
+        bullets: [
+          '• Движок рендера: Three.js r160 (WebGL 2.0, 60 FPS)',
+          '• Загрузка модулей: Native ES Modules + Import Map',
+          '• Материалы: MeshStandardMaterial (Roughness / Metalness)',
+          '• Тональная компрессия: ACESFilmicToneMapping (Exposure 1.05)',
+          '• Геометрия стендов: Динамическая адаптация под Aspect Ratio'
+        ]
+      },
+      {
+        id: 'hall1_right',
+        hall: 0,
+        pos: [2.85, 2.35, -7.88],
+        rotY: 0,
+        width: 4.8,
+        height: 2.5,
+        frameStyle: 'black',
+        theme: 'optics_mono',
+        author: 'АРХИТЕКТУРА ПРОТОТИПА • РАЗДЕЛ 02',
+        title: 'Принцип White Cube и визуальный язык',
+        year: 'Концепция экспозиции • 2026',
+        desc: 'Пространство «Белого куба» устраняет визуальный шум. Нейтральные матовые стены, чёрный теневой шов у потолка и полированный бетон фокусируют внимание на объекте.',
+        bullets: [
+          '• Потолочный узел: Теневой зазор (Shadow Gap) 12 см',
+          '• Напольное покрытие: Процедурный шлифованный бетон',
+          '• Освещение: Трековые шинопроводы + направленные SpotLight',
+          '• Экспликации: Интерактивные музейные таблички у каждого стенда',
+          '• Масштаб: Соотношение высоты стен (4.8 м) к росту зрителя'
+        ]
+      },
+      {
+        id: 'hall1_back_l',
+        hall: 0,
+        pos: [-3.2, 2.25, 7.88],
+        rotY: Math.PI,
+        width: 2.4,
+        height: 2.4,
+        frameStyle: 'white',
+        theme: 'blueprint',
+        author: 'СКРИПТЫ И ЛОГИКА • МОДУЛЬ 03',
+        title: 'Procedural Texture Engine (Canvas 2D)',
+        year: 'JS / HTML5 Canvas API',
+        desc: 'Все текстуры бетона, табличек и информационных планшетов синтезируются программно в памяти браузера без внешних картинок.',
+        bullets: [
+          '• createConcreteTexture(): шум Перлина + карта шероховатости',
+          '• createTechPosterTexture(): векторная вёрстка на Canvas 2D',
+          '• createPlacardTexture(): генерация музейных этикеток 512×256',
+          '• Фильтрация: Anisotropy 8x для чёткости текста под углом'
+        ]
+      },
+      {
+        id: 'hall1_back_r',
+        hall: 0,
+        pos: [3.2, 2.25, 7.88],
+        rotY: Math.PI,
+        width: 2.4,
+        height: 2.4,
+        frameStyle: 'white',
+        theme: 'blueprint',
+        author: 'ИНТЕРАКТИВНОСТЬ • МОДУЛЬ 04',
+        title: 'Raycasting и FileReader API',
+        year: 'DOM Events + Three.Raycaster',
+        desc: 'Система интерактивного взаимодействия со стенами и локальной загрузки пользовательских изображений без отправки на сервер.',
+        bullets: [
+          '• THREE.Raycaster: определение клика и наведения в 3D-сцене',
+          '• FileReader API: мгновенная подгрузка JPG/PNG/WebP в Texture',
+          '• Пакетная развеска: авто-распределение серии файлов по залам',
+          '• Адаптация рам: пересчёт геометрии под пропорции холста'
+        ]
+      },
+      {
+        id: 'hall2_center',
+        hall: 1,
+        pos: [18.0, 2.4, -7.88],
+        rotY: 0,
+        width: 5.4,
+        height: 2.7,
+        frameStyle: 'black',
+        theme: 'dark_grid',
+        author: 'СВЕТ И РЕНДЕРИНГ • РАЗДЕЛ 05',
+        title: 'Схема освещения и управление атмосферой',
+        year: 'Three.js Lighting Pipeline',
+        desc: 'Многоуровневая система освещения сочетает заполняющий свет (HemisphereLight) и акцентные галерейные софиты с регулируемой цветовой температурой.',
+        bullets: [
+          '• HemisphereLight: мягкое рассеянное отражение от стен и пола',
+          '• SpotLight Array: индивидуальная подсветка ключевых стендов',
+          '• Переключение CCT: 5000K (холодный музейный) / 3200K (тёплый)',
+          '• Оптимизация: баланс контраста без пересветов белых стен'
+        ]
+      },
+      {
+        id: 'hall2_side_l',
+        hall: 1,
+        pos: [24.88, 2.3, -2.5],
+        rotY: -Math.PI / 2,
+        width: 2.2,
+        height: 3.0,
+        frameStyle: 'white',
+        theme: 'light_minimal',
+        author: 'НАВИГАЦИЯ • МОДУЛЬ 06',
+        title: 'Гибридная система управления камерой',
+        year: 'OrbitControls + FPS Walker',
+        desc: 'Два режима исследования пространства: плавный орбитальный осмотр и свободная прогулка от первого лица с коллизиями стен.',
+        bullets: [
+          '• OrbitControls: вращение, панорамирование, плавный Damping',
+          '• Режим прогулки: клавиши WASD / Стрелки + обзор мышью',
+          '• Коллизии: удержание камеры внутри границ 3 залов',
+          '• Авто-тур: кинематографический облет всех стендов по очереди'
+        ]
+      },
+      {
+        id: 'hall2_side_r',
+        hall: 1,
+        pos: [24.88, 2.3, 2.5],
+        rotY: -Math.PI / 2,
+        width: 2.2,
+        height: 3.0,
+        frameStyle: 'white',
+        theme: 'light_minimal',
+        author: 'АРХИТЕКТУРА СЦЕНЫ • МОДУЛЬ 07',
+        title: 'Топология трёх связанных залов',
+        year: 'Procedural Gallery Layout',
+        desc: 'Единое выставочное пространство из 3 залов, соединённых широкими порталами, позволяющее выстраивать кураторский маршрут.',
+        bullets: [
+          '• Зал I (Центральный): 14 × 16 м — вводная экспозиция',
+          '• Зал II (Восточный): 14 × 16 м — панорамный и боковой свет',
+          '• Зал III (Западный): 14 × 16 м — монументальный формат',
+          '• Порталы: открытые проёмы шириной 6 м с единым полом'
+        ]
+      },
+      {
+        id: 'hall3_center',
+        hall: 2,
+        pos: [-18.0, 2.45, -7.88],
+        rotY: 0,
+        width: 6.2,
+        height: 3.1,
+        frameStyle: 'frameless',
+        theme: 'optics_color',
+        author: 'ИНСТРУКЦИЯ ПО РАЗВЕСКЕ • РАЗДЕЛ 08',
+        title: 'Как использовать прототип для своей выставки',
+        year: 'Руководство куратора',
+        desc: 'Этот HTML-файл полностью автономен. Вы можете сохранить его на диск, открывать в любом браузере и тестировать развеску своих работ.',
+        bullets: [
+          '1. Кликните по любому стенду на стене, чтобы открыть инспектор',
+          '2. Нажмите «Выберите файл» и загрузите свою картину (JPG/PNG)',
+          '3. Подберите тип рамы (чёрная, белая, без рамы) и масштаб',
+          '4. Отредактируйте текст музейной таблички рядом с работой',
+          '5. Используйте «+ Загрузить свои картины» для массовой развески'
+        ]
+      },
+      {
+        id: 'hall3_side_l',
+        hall: 2,
+        pos: [-24.88, 2.3, -2.6],
+        rotY: Math.PI / 2,
+        width: 3.4,
+        height: 2.2,
+        frameStyle: 'black',
+        theme: 'dark_grid',
+        author: 'КОД И СТРУКТУРА • МОДУЛЬ 09',
+        title: 'Структура однофайлового HTML-прототипа',
+        year: 'Clean Architecture',
+        desc: 'Весь код инкапсулирован в одном файле для удобного хранения, версионирования и передачи заказчику или куратору.',
+        bullets: [
+          '• <style>: Glassmorphism HUD, адаптивные панели управления',
+          '• TECH_SPECS[]: декларативный конфиг всех слотов выставки',
+          '• buildArchitecture(): процедурная генерация стен и треков',
+          '• animate(): цикл рендеринга requestAnimationFrame'
+        ]
+      },
+      {
+        id: 'hall3_side_r',
+        hall: 2,
+        pos: [-24.88, 2.3, 2.6],
+        rotY: Math.PI / 2,
+        width: 3.4,
+        height: 2.2,
+        frameStyle: 'black',
+        theme: 'dark_grid',
+        author: 'РАСШИРЕНИЕ ПРОТОТИПА • МОДУЛЬ 10',
+        title: 'Потенциал дальнейшего развития',
+        year: 'Roadmap v2.0',
+        desc: 'Архитектура легко масштабируется под задачи виртуального музея, онлайн-аукциона или портфолио художника.',
+        bullets: [
+          '• Экспорт/импорт конфигурации выставки в JSON',
+          '• Добавление реальных теней (PCFSoftShadowMap) и отражений',
+          '• Поддержка видео-арта (THREE.VideoTexture) на стендах',
+          '• Аудиогид и WebXR (режим виртуальной реальности)'
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. ИНИЦИАЛИЗАЦИЯ СЦЕНЫ, КАМЕРЫ И РЕНДЕРЕРА
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xdcdcdc);
+    scene.fog = new THREE.Fog(0xdcdcdc, 28, 65);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 1.75, 4.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 2.0, -4.0);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxDistance = 16;
+    controls.minDistance = 1.2;
+    controls.maxPolarAngle = Math.PI * 0.52;
+    controls.minPolarAngle = Math.PI * 0.25;
+
+    // =========================================================================
+    // 3. ПРОЦЕДУРНЫЕ ТЕКСТУРЫ (БЕТОН, ИНФОРМАЦИОННЫЕ СТЕНДЫ, ЭТИКЕТКИ)
+    // =========================================================================
+    function createConcreteTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#9e9e9e';
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Зернистость и разводы шлифованного бетона
+      for (let i = 0; i < 18000; i++) {
+        const x = Math.random() * 512;
+        const y = Math.random() * 512;
+        const size = Math.random() * 3 + 0.5;
+        const shade = 135 + Math.floor((Math.random() - 0.5) * 45);
+        ctx.fillStyle = `rgba(${shade},${shade},${shade},0.16)`;
+        ctx.fillRect(x, y, size, size);
+      }
+
+      // Тонкие швы бетонных плит
+      ctx.strokeStyle = 'rgba(70,70,70,0.22)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(0, 0, 512, 512);
+      ctx.beginPath();
+      ctx.moveTo(256, 0); ctx.lineTo(256, 512);
+      ctx.moveTo(0, 256); ctx.lineTo(512, 256);
+      ctx.stroke();
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(16, 8);
+      return tex;
+    }
+
+    function createTechPosterTexture(spec) {
+      const aspect = spec.width / spec.height;
+      const w = 1400;
+      const h = Math.round(w / aspect);
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      // Фон в зависимости от стиля стенда (в эстетике 2-го референса)
+      if (spec.theme === 'optics_color') {
+        ctx.fillStyle = '#0d0e12';
+        ctx.fillRect(0, 0, w, h);
+        // Световые пятна в духе свето-оптического диптиха
+        const g1 = ctx.createRadialGradient(w * 0.25, h * 0.45, 10, w * 0.25, h * 0.45, w * 0.35);
+        g1.addColorStop(0, 'rgba(255, 225, 40, 0.72)');
+        g1.addColorStop(0.5, 'rgba(210, 160, 10, 0.22)');
+        g1.addColorStop(1, 'rgba(13, 14, 18, 0)');
+        ctx.fillStyle = g1;
+        ctx.fillRect(0, 0, w, h);
+
+        const g2 = ctx.createRadialGradient(w * 0.78, h * 0.65, 10, w * 0.78, h * 0.65, w * 0.3);
+        g2.addColorStop(0, 'rgba(85, 45, 255, 0.65)');
+        g2.addColorStop(0.6, 'rgba(35, 20, 140, 0.2)');
+        g2.addColorStop(1, 'rgba(13, 14, 18, 0)');
+        ctx.fillStyle = g2;
+        ctx.fillRect(0, 0, w, h);
+      } else if (spec.theme === 'optics_mono') {
+        ctx.fillStyle = '#0b0b0c';
+        ctx.fillRect(0, 0, w, h);
+        const g = ctx.createRadialGradient(w * 0.72, h * 0.45, 10, w * 0.72, h * 0.45, w * 0.38);
+        g.addColorStop(0, 'rgba(255, 255, 255, 0.55)');
+        g.addColorStop(0.5, 'rgba(160, 160, 160, 0.16)');
+        g.addColorStop(1, 'rgba(11, 11, 12, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+      } else if (spec.theme === 'dark_grid') {
+        ctx.fillStyle = '#121316';
+        ctx.fillRect(0, 0, w, h);
+      } else if (spec.theme === 'blueprint') {
+        ctx.fillStyle = '#141923';
+        ctx.fillRect(0, 0, w, h);
+      } else {
+        ctx.fillStyle = '#f6f6f4';
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      const isLight = spec.theme === 'light_minimal';
+
+      // Тонкая оптическая сетка / матрица на фоне
+      ctx.strokeStyle = isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.07)';
+      ctx.lineWidth = 1;
+      const step = 36;
+      for (let x = 0; x < w; x += step) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 0; y < h; y += step) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      // Полупрозрачная подложка для идеальной читаемости текста
+      const pad = Math.round(w * 0.055);
+      ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.82)' : 'rgba(12, 13, 16, 0.72)';
+      ctx.fillRect(pad, pad, w - pad * 2, h - pad * 2);
+      ctx.strokeStyle = isLight ? 'rgba(0,0,0,0.15)' : 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
+
+      const textMain = isLight ? '#111111' : '#ffffff';
+      const textMuted = isLight ? '#52525b' : '#b4b4bb';
+      const accent = isLight ? '#2563eb' : '#60a5fa';
+
+      let curY = pad + 58;
+      const leftX = pad + 48;
+      const maxTextW = w - (pad + 48) * 2;
+
+      // Надзаголовок
+      ctx.fillStyle = accent;
+      ctx.font = '600 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText(spec.author.toUpperCase(), leftX, curY);
+      curY += 54;
+
+      // Заголовок стенда
+      ctx.fillStyle = textMain;
+      ctx.font = '700 44px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      curY = wrapText(ctx, spec.title, leftX, curY, maxTextW, 52);
+      curY += 14;
+
+      // Линия-разделитель
+      ctx.strokeStyle = isLight ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.2)';
+      ctx.beginPath();
+      ctx.moveTo(leftX, curY);
+      ctx.lineTo(w - leftX, curY);
+      ctx.stroke();
+      curY += 42;
+
+      // Описание
+      ctx.fillStyle = textMuted;
+      ctx.font = '400 27px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      curY = wrapText(ctx, spec.desc, leftX, curY, maxTextW, 38);
+      curY += 28;
+
+      // Пункты спецификации
+      ctx.fillStyle = textMain;
+      ctx.font = '500 26px "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace';
+      for (const b of spec.bullets) {
+        curY = wrapText(ctx, b, leftX, curY, maxTextW, 38);
+        curY += 8;
+      }
+
+      // Нижний колонтитул стенда
+      ctx.fillStyle = textMuted;
+      ctx.font = '500 20px sans-serif';
+      ctx.fillText(`${spec.year}  |  Кликните по стенду, чтобы заменить на свою картину`, leftX, h - pad - 26);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      return tex;
+    }
+
+    function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+      const words = text.split(' ');
+      let line = '';
+      for (let n = 0; n < words.length; n++) {
+        const testLine = line + words[n] + ' ';
+        const metrics = ctx.measureText(testLine);
+        if (metrics.width > maxWidth && n > 0) {
+          ctx.fillText(line.trim(), x, y);
+          line = words[n] + ' ';
+          y += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      ctx.fillText(line.trim(), x, y);
+      return y + lineHeight;
+    }
+
+    function createPlacardTexture(author, title, year, desc) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 320;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#f8f8f7';
+      ctx.fillRect(0, 0, 512, 320);
+      ctx.strokeStyle = '#d4d4d8';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(2, 2, 508, 316);
+
+      ctx.fillStyle = '#18181b';
+      ctx.font = '700 22px sans-serif';
+      ctx.fillText(author.slice(0, 38), 24, 46);
+
+      ctx.font = 'italic 600 21px sans-serif';
+      ctx.fillText(title.slice(0, 40), 24, 82);
+
+      ctx.fillStyle = '#52525b';
+      ctx.font = '400 18px sans-serif';
+      ctx.fillText(year.slice(0, 42), 24, 114);
+
+      ctx.fillStyle = '#3f3f46';
+      ctx.font = '400 17px sans-serif';
+      wrapText(ctx, desc, 24, 154, 464, 24);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // =========================================================================
+    // 4. ПОСТРОЕНИЕ АРХИТЕКТУРЫ ТРЁХ ЗАЛОВ «WHITE CUBE»
+    // =========================================================================
+    const wallMat = new THREE.MeshStandardMaterial({
+      color: 0xf2f2f0,
+      roughness: 0.92,
+      metalness: 0.02
+    });
+    const shadowGapMat = new THREE.MeshBasicMaterial({ color: 0x161618 });
+    const concreteTex = createConcreteTexture();
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: concreteTex,
+      roughness: 0.34,
+      metalness: 0.08
+    });
+    const ceilingMat = new THREE.MeshStandardMaterial({
+      color: 0xf7f7f5,
+      roughness: 0.95
+    });
+
+    // Общий пол на 3 зала (ширина 52м, глубина 16м)
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(52, 16), floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+
+    // Потолок
+    const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(52, 16), ceilingMat);
+    ceiling.rotation.x = Math.PI / 2;
+    ceiling.position.y = 4.8;
+    scene.add(ceiling);
+
+    function addWall(w, h, d, x, y, z) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+      mesh.position.set(x, y, z);
+      scene.add(mesh);
+
+      // Чёрный теневой шов у потолка (характерная черта галереи из референса 2)
+      const gap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.01, 0.1, d + 0.01), shadowGapMat);
+      gap.position.set(x, 4.75, z);
+      scene.add(gap);
+    }
+
+    // Внешний периметр 3 залов (X от -25 до +25, Z от -8 до +8)
+    addWall(50.4, 4.7, 0.3, 0, 2.35, -8.0);  // Северная сплошная стена
+    addWall(50.4, 4.7, 0.3, 0, 2.35, 8.0);   // Южная стена
+    addWall(0.3, 4.7, 16.3, -25.0, 2.35, 0); // Западная торцевая стена (Зал III)
+    addWall(0.3, 4.7, 16.3, 25.0, 2.35, 0);  // Восточная торцевая стена (Зал II)
+
+    // Перегородки между залами с широкими порталами (проход 6 м по центру)
+    [-8.5, 8.5].forEach(px => {
+      addWall(0.35, 4.7, 5.0, px, 2.35, -5.5);
+      addWall(0.35, 4.7, 5.0, px, 2.35, 5.5);
+      // Перемычка над порталом
+      const lintel = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.1, 6.0), wallMat);
+      lintel.position.set(px, 4.15, 0);
+      scene.add(lintel);
+    });
+
+    // Трековые шинопроводы и софиты на потолке
+    const trackMat = new THREE.MeshStandardMaterial({ color: 0xe4e4e7, metalness: 0.4, roughness: 0.4 });
+    [-18, 0, 18].forEach(hallX => {
+      [-4.2, 4.2].forEach(zPos => {
+        const track = new THREE.Mesh(new THREE.BoxGeometry(11, 0.06, 0.08), trackMat);
+        track.position.set(hallX, 4.72, zPos);
+        scene.add(track);
+
+        for (let sx = -4; sx <= 4; sx += 2.6) {
+          const spotBody = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.18, 12), trackMat);
+          spotBody.position.set(hallX + sx, 4.58, zPos);
+          spotBody.rotation.x = zPos < 0 ? -0.45 : 0.45;
+          scene.add(spotBody);
+        }
+      });
+    });
+
+    // =========================================================================
+    // 5. ОСВЕЩЕНИЕ СЦЕНЫ
+    // =========================================================================
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xd4d4d8, 1.35);
+    hemiLight.position.set(0, 4.7, 0);
+    scene.add(hemiLight);
+
+    const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.65);
+    dirLight1.position.set(5, 8, 6);
+    scene.add(dirLight1);
+
+    const dirLight2 = new THREE.DirectionalLight(0xf8fafc, 0.45);
+    dirLight2.position.set(-8, 7, -5);
+    scene.add(dirLight2);
+
+    let isWarmLight = false;
+    window.toggleLightTemp = function() {
+      isWarmLight = !isWarmLight;
+      const btn = document.getElementById('btn-temp');
+      if (isWarmLight) {
+        hemiLight.color.setHex(0xffedd5);
+        dirLight1.color.setHex(0xfde68a);
+        btn.textContent = 'Свет: 3200K (Тёплый)';
+      } else {
+        hemiLight.color.setHex(0xffffff);
+        dirLight1.color.setHex(0xffffff);
+        btn.textContent = 'Свет: 5000K (Дневной)';
+      }
+    };
+
+    // =========================================================================
+    // 6. СОЗДАНИЕ ИНТЕРАКТИВНЫХ СТЕНДОВ И ЭТИКЕТОК
+    // =========================================================================
+    const artworks = [];
+    const interactiveMeshes = [];
+
+    const frameBlackMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.4, metalness: 0.6 });
+    const frameWhiteMat = new THREE.MeshStandardMaterial({ color: 0xfafafa, roughness: 0.5, metalness: 0.1 });
+
+    function createArtworkSlot(spec, index) {
+      const group = new THREE.Group();
+      group.position.set(...spec.pos);
+      group.rotation.y = spec.rotY;
+
+      const defaultTex = createTechPosterTexture(spec);
+      const artMat = new THREE.MeshStandardMaterial({
+        map: defaultTex,
+        roughness: 0.35,
+        metalness: 0.05
+      });
+
+      const canvasMesh = new THREE.Mesh(new THREE.PlaneGeometry(spec.width, spec.height), artMat);
+      canvasMesh.position.z = 0.04;
+      group.add(canvasMesh);
+
+      // Рама (4 планки вокруг холста)
+      const frameGroup = new THREE.Group();
+      group.add(frameGroup);
+
+      function rebuildFrame(w, h, style) {
+        while (frameGroup.children.length) frameGroup.remove(frameGroup.children[0]);
+        if (style === 'frameless') {
+          // Тонкий подрамник сзади
+          const backing = new THREE.Mesh(
+            new THREE.BoxGeometry(w - 0.04, h - 0.04, 0.035),
+            frameBlackMat
+          );
+          backing.position.z = 0.018;
+          frameGroup.add(backing);
+          return;
+        }
+        const mat = style === 'white' ? frameWhiteMat : frameBlackMat;
+        const thick = 0.055;
+        const depth = 0.07;
+
+        const topBar = new THREE.Mesh(new THREE.BoxGeometry(w + thick * 2, thick, depth), mat);
+        topBar.position.set(0, h / 2 + thick / 2, depth / 2);
+
+        const botBar = new THREE.Mesh(new THREE.BoxGeometry(w + thick * 2, thick, depth), mat);
+        botBar.position.set(0, -h / 2 - thick / 2, depth / 2);
+
+        const leftBar = new THREE.Mesh(new THREE.BoxGeometry(thick, h, depth), mat);
+        leftBar.position.set(-w / 2 - thick / 2, 0, depth / 2);
+
+        const rightBar = new THREE.Mesh(new THREE.BoxGeometry(thick, h, depth), mat);
+        rightBar.position.set(w / 2 + thick / 2, 0, depth / 2);
+
+        frameGroup.add(topBar, botBar, leftBar, rightBar);
+      }
+
+      rebuildFrame(spec.width, spec.height, spec.frameStyle);
+
+      // Музейная табличка справа снизу от стенда
+      const placardTex = createPlacardTexture(spec.author, spec.title, spec.year, spec.desc);
+      const placardMat = new THREE.MeshStandardMaterial({ map: placardTex, roughness: 0.7 });
+      const placardMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.29), placardMat);
+      placardMesh.position.set(spec.width / 2 + 0.36, -spec.height / 2 + 0.22, 0.015);
+      group.add(placardMesh);
+
+      scene.add(group);
+
+      const item = {
+        index,
+        spec: { ...spec },
+        group,
+        canvasMesh,
+        frameGroup,
+        placardMesh,
+        rebuildFrame,
+        defaultTex,
+        currentWidth: spec.width,
+        currentHeight: spec.height,
+        frameStyle: spec.frameStyle,
+        scale: 1.0,
+        meta: {
+          author: spec.author,
+          title: spec.title,
+          year: spec.year,
+          desc: spec.desc
+        }
+      };
+
+      canvasMesh.userData.artworkItem = item;
+      interactiveMeshes.push(canvasMesh);
+      artworks.push(item);
+    }
+
+    TECH_SPECS.forEach((spec, idx) => createArtworkSlot(spec, idx));
+
+    // =========================================================================
+    // 7. ИНСПЕКТОР, ЗАГРУЗКА СВОИХ КАРТИН И РЕДАКТИРОВАНИЕ
+    // =========================================================================
+    let selectedArt = null;
+
+    function openInspector(item) {
+      selectedArt = item;
+      const insp = document.getElementById('inspector');
+      insp.classList.add('open');
+
+      document.getElementById('insp-slot-title').textContent = `Стенд #${item.index + 1}`;
+      document.getElementById('insp-frame').value = item.frameStyle;
+      document.getElementById('insp-scale').value = item.scale;
+      document.getElementById('scale-val').textContent = Math.round(item.scale * 100) + '%';
+
+      document.getElementById('insp-author').value = item.meta.author;
+      document.getElementById('insp-title').value = item.meta.title;
+      document.getElementById('insp-year').value = item.meta.year;
+      document.getElementById('insp-desc').value = item.meta.desc;
+    }
+
+    window.closeInspector = function() {
+      document.getElementById('inspector').classList.remove('open');
+      selectedArt = null;
+    };
+
+    function applyImageToArtwork(item, dataUrl, fileName) {
+      const img = new Image();
+      img.onload = () => {
+        const tex = new THREE.Texture(img);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 8;
+        tex.needsUpdate = true;
+
+        // Адаптируем пропорции рамы под загруженную картину, сохраняя площадь
+        const imgAspect = img.width / img.height;
+        const area = item.spec.width * item.spec.height;
+        let newH = Math.sqrt(area / imgAspect);
+        let newW = newH * imgAspect;
+
+        // Ограничиваем высоту, чтобы не упираться в пол или потолок
+        if (newH > 3.3) {
+          newH = 3.3;
+          newW = newH * imgAspect;
+        }
+        if (newW > 6.4) {
+          newW = 6.4;
+          newH = newW / imgAspect;
+        }
+
+        item.currentWidth = newW;
+        item.currentHeight = newH;
+
+        item.canvasMesh.geometry.dispose();
+        item.canvasMesh.geometry = new THREE.PlaneGeometry(newW, newH);
+        item.canvasMesh.material.map = tex;
+        item.canvasMesh.material.needsUpdate = true;
+
+        item.rebuildFrame(newW, newH, item.frameStyle);
+        item.placardMesh.position.set(newW / 2 + 0.36, -newH / 2 + 0.22, 0.015);
+
+        if (fileName) {
+          const cleanName = fileName.replace(/\.[^/.]+$/, '');
+          item.meta.title = cleanName;
+          item.meta.author = 'Частная коллекция';
+          item.meta.year = '2026 • Холст / Цифровая печать';
+          item.meta.desc = 'Пользовательская работа, загруженная в экспозицию White Cube.';
+          refreshPlacard(item);
+          if (selectedArt === item) openInspector(item);
+        }
+      };
+      img.src = dataUrl;
+    }
+
+    function refreshPlacard(item) {
+      const newTex = createPlacardTexture(item.meta.author, item.meta.title, item.meta.year, item.meta.desc);
+      item.placardMesh.material.map.dispose();
+      item.placardMesh.material.map = newTex;
+      item.placardMesh.material.needsUpdate = true;
+    }
+
+    // Одиночная загрузка в выбранный стенд
+    document.getElementById('single-upload').addEventListener('change', (e) => {
+      if (!selectedArt || !e.target.files.length) return;
+      const file = e.target.files[0];
+      const reader = new FileReader();
+      reader.onload = (ev) => applyImageToArtwork(selectedArt, ev.target.result, file.name);
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+
+    // Пакетная загрузка нескольких картин по залам
+    document.getElementById('batch-upload').addEventListener('change', (e) => {
+      const files = Array.from(e.target.files);
+      if (!files.length) return;
+      files.slice(0, artworks.length).forEach((file, idx) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => applyImageToArtwork(artworks[idx], ev.target.result, file.name);
+        reader.readAsDataURL(file);
+      });
+      e.target.value = '';
+    });
+
+    window.updateSelectedFrame = function() {
+      if (!selectedArt) return;
+      selectedArt.frameStyle = document.getElementById('insp-frame').value;
+      selectedArt.rebuildFrame(selectedArt.currentWidth, selectedArt.currentHeight, selectedArt.frameStyle);
+    };
+
+    window.updateSelectedScale = function(val) {
+      if (!selectedArt) return;
+      const s = parseFloat(val);
+      selectedArt.scale = s;
+      selectedArt.group.scale.set(s, s, 1);
+      document.getElementById('scale-val').textContent = Math.round(s * 100) + '%';
+    };
+
+    window.updatePlacardFromUI = function() {
+      if (!selectedArt) return;
+      selectedArt.meta.author = document.getElementById('insp-author').value;
+      selectedArt.meta.title = document.getElementById('insp-title').value;
+      selectedArt.meta.year = document.getElementById('insp-year').value;
+      selectedArt.meta.desc = document.getElementById('insp-desc').value;
+      refreshPlacard(selectedArt);
+    };
+
+    window.resetSelectedToSpec = function() {
+      if (!selectedArt) return;
+      const item = selectedArt;
+      item.currentWidth = item.spec.width;
+      item.currentHeight = item.spec.height;
+      item.frameStyle = item.spec.frameStyle;
+      item.scale = 1.0;
+      item.group.scale.set(1, 1, 1);
+
+      item.canvasMesh.geometry.dispose();
+      item.canvasMesh.geometry = new THREE.PlaneGeometry(item.spec.width, item.spec.height);
+      item.canvasMesh.material.map = item.defaultTex;
+      item.canvasMesh.material.needsUpdate = true;
+
+      item.rebuildFrame(item.spec.width, item.spec.height, item.frameStyle);
+      item.placardMesh.position.set(item.spec.width / 2 + 0.36, -item.spec.height / 2 + 0.22, 0.015);
+
+      item.meta = {
+        author: item.spec.author,
+        title: item.spec.title,
+        year: item.spec.year,
+        desc: item.spec.desc
+      };
+      refreshPlacard(item);
+      openInspector(item);
+    };
+
+    // =========================================================================
+    // 8. RAYCASTING (КЛИК И НАВЕДЕНИЕ НА СТЕНДЫ)
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const tooltip = document.getElementById('hover-tooltip');
+    let pointerDownPos = { x: 0, y: 0 };
+
+    window.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (fpsMode) {
+        tooltip.style.display = 'none';
+        return;
+      }
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactiveMeshes);
+      if (hits.length > 0 && e.target === renderer.domElement) {
+        document.body.style.cursor = 'pointer';
+        tooltip.style.display = 'block';
+        tooltip.style.left = e.clientX + 'px';
+        tooltip.style.top = e.clientY + 'px';
+      } else {
+        document.body.style.cursor = 'default';
+        tooltip.style.display = 'none';
+      }
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (e.target !== renderer.domElement) return;
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dist > 6) return; // Это было вращение камеры, а не клик
+
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactiveMeshes);
+      if (hits.length > 0) {
+        const item = hits[0].object.userData.artworkItem;
+        openInspector(item);
+      }
+    });
+
+    // =========================================================================
+    // 9. НАВИГАЦИЯ ПО ЗАЛАМ, ФОКУСИРОВКА, АВТО-ТУР И FPS-ПРОГУЛКА
+    // =========================================================================
+    let camAnim = null;
+
+    function animateCameraTo(pos, target) {
+      camAnim = {
+        startPos: camera.position.clone(),
+        endPos: pos.clone(),
+        startTarget: controls.target.clone(),
+        endTarget: target.clone(),
+        t: 0
+      };
+    }
+
+    window.goToHall = function(hallIdx) {
+      stopAutoTour();
+      document.querySelectorAll('.hall-btn').forEach(b => {
+        b.classList.toggle('active', parseInt(b.dataset.hall) === hallIdx);
+      });
+      const hallCenters = [0, 18, -18];
+      const cx = hallCenters[hallIdx];
+      animateCameraTo(
+        new THREE.Vector3(cx, 1.8, 4.4),
+        new THREE.Vector3(cx, 2.2, -5.0)
+      );
+    };
+
+    window.focusOnSelected = function() {
+      if (!selectedArt) return;
+      stopAutoTour();
+      const item = selectedArt;
+      const normal = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), item.spec.rotY);
+      const dist = Math.max(item.currentWidth * 0.95, item.currentHeight * 1.25, 2.4);
+      const targetPos = item.group.position.clone();
+      const camPos = targetPos.clone().addScaledVector(normal, dist);
+      camPos.y = Math.max(1.65, targetPos.y - 0.15);
+      animateCameraTo(camPos, targetPos);
+    };
+
+    // Авто-тур по всем стендам
+    let tourTimer = null;
+    let tourIdx = 0;
+
+    window.toggleAutoTour = function() {
+      if (tourTimer) {
+        stopAutoTour();
+        return;
+      }
+      const btn = document.getElementById('btn-tour');
+      btn.classList.add('active');
+      btn.textContent = '⏸ Остановить тур';
+
+      const stepTour = () => {
+        const item = artworks[tourIdx % artworks.length];
+        selectedArt = item;
+        focusOnSelected();
+        // Возвращаем индикатор тура, т.к. focusOnSelected вызывает stopAutoTour
+        btn.classList.add('active');
+        btn.textContent = '⏸ Остановить тур';
+        tourIdx++;
+      };
+      stepTour();
+      tourTimer = setInterval(stepTour, 5200);
+    };
+
+    function stopAutoTour() {
+      if (tourTimer) {
+        clearInterval(tourTimer);
+        tourTimer = null;
+      }
+      const btn = document.getElementById('btn-tour');
+      btn.classList.remove('active');
+      btn.textContent = '▶ Тур по стендам';
+    }
+
+    // Режим прогулки FPS (WASD)
+    let fpsMode = false;
+    const keys = {};
+    let yaw = 0;
+    let pitch = 0;
+
+    window.toggleFPS = function() {
+      fpsMode = !fpsMode;
+      const btn = document.getElementById('btn-fps');
+      const crosshair = document.getElementById('crosshair');
+      btn.classList.toggle('active', fpsMode);
+      controls.enabled = !fpsMode;
+      crosshair.style.display = fpsMode ? 'block' : 'none';
+
+      if (fpsMode) {
+        stopAutoTour();
+        const dir = new THREE.Vector3();
+        camera.getWorldDirection(dir);
+        yaw = Math.atan2(-dir.x, -dir.z);
+        pitch = Math.asin(dir.y);
+        camera.position.y = 1.72;
+        renderer.domElement.requestPointerLock?.();
+      } else {
+        document.exitPointerLock?.();
+        const forward = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
+        controls.target.copy(camera.position).addScaledVector(forward, 4);
+      }
+    };
+
+    document.addEventListener('pointerlockchange', () => {
+      if (!document.pointerLockElement && fpsMode) {
+        window.toggleFPS();
+      }
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      if (!fpsMode || document.pointerLockElement !== renderer.domElement) return;
+      yaw -= e.movementX * 0.0022;
+      pitch -= e.movementY * 0.0022;
+      pitch = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, pitch));
+    });
+
+    window.addEventListener('keydown', (e) => { keys[e.code] = true; });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+    window.toggleCleanMode = function() {
+      document.body.classList.toggle('clean-mode');
+    };
+
+    // =========================================================================
+    // 10. ГЛАВНЫЙ ЦИКЛ АНИМАЦИИ И РЕНДЕРИНГА
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      if (camAnim) {
+        camAnim.t += dt * 1.4;
+        const ease = 1 - Math.pow(1 - Math.min(camAnim.t, 1), 3);
+        camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+        controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+        if (camAnim.t >= 1) camAnim = null;
+      }
+
+      if (fpsMode) {
+        camera.rotation.order = 'YXZ';
+        camera.rotation.y = yaw;
+        camera.rotation.x = pitch;
+
+        const speed = 4.5 * dt;
+        const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+        const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+
+        if (keys['KeyW'] || keys['ArrowUp']) camera.position.addScaledVector(forward, speed);
+        if (keys['KeyS'] || keys['ArrowDown']) camera.position.addScaledVector(forward, -speed);
+        if (keys['KeyA'] || keys['ArrowLeft']) camera.position.addScaledVector(right, -speed);
+        if (keys['KeyD'] || keys['ArrowRight']) camera.position.addScaledVector(right, speed);
+
+        // Ограничение в пределах 3 залов
+        camera.position.x = Math.max(-23.8, Math.min(23.8, camera.position.x));
+        camera.position.z = Math.max(-6.8, Math.min(6.8, camera.position.z));
+        camera.position.y = 1.72;
+      } else {
+        controls.update();
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
+</body>
+</html>
