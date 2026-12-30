@@ -333,6 +333,43 @@ details>summary:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
 }
 
 </style>
+
+<style id="settings-case-audit-fix">
+/* Keep the settings labels and values in their authored case. The shared .group
+   styles previously forced uppercase through text-transform inheritance. */
+.modes > .group,
+.modes > .group > label,
+.modes > .group > span,
+.modes .count-field,
+.modes .count-field .count-value,
+.modes #pieceCount,
+.modes #pieceCount option,
+.modes .modebtn,
+.modes .borderbtn {
+  text-transform: none !important;
+}
+</style>
+<style id="compact-rules-audit-fix">
+/* Compact Rules panel. The markup uses .dbody, not the legacy .rules-body selector. */
+#rules{
+  padding:0 12px;
+  background:color-mix(in srgb, var(--frame) 50%, transparent);
+  border-color:color-mix(in srgb, var(--line) 55%, transparent);
+}
+#rules>summary{
+  font-size:14px;
+  line-height:1.15;
+  padding:5px 0;
+}
+#rules>.dbody{
+  padding:0 0 6px;
+  font-size:10px;
+  line-height:1.35;
+  color:var(--soft);
+}
+#rules>.dbody ul{margin:0;padding-left:17px}
+#rules>.dbody li{margin:2px 0}
+</style>
 </head>
 <body>
 <main class="shell">
@@ -422,17 +459,17 @@ AS.IMG.D=AS.IMG.L;
 const TINY='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const T={
 de:{rulesTitle:'Spielregeln',r1:'Die Zeit läuft ab dem ersten bewegten Teil – nicht beim Laden der Seite.',r2:'Level I · Klarer Blick: ohne Hinweise und ohne Auto-Lösung gelöst.',r3:'Level II · Spur des Hinweises: mit Hinweisen gelöst.',r4:'Level III · Fertiges Bild: Auto-Lösung benutzt.',r5:'Rechteckige Teile: zwei Teile antippen oder ziehen, um sie zu vertauschen.',r6:'Klassisches Puzzle: Teile frei ziehen; passende Nachbarn verbinden sich zu einem festen Block, am richtigen Platz rasten sie ein.',r7:'Hinweise einschalten oder die Auto-Lösung starten beendet die „reine“ Wertung des Versuchs. Ein Moduswechsel beginnt einen neuen Versuch.',
- countLabel:'Schwierigkeit',pieceSuffix:'Teile',perPhoto:'pro Foto',totalPieces:'insgesamt',modeLabel:'Modus',modeRect:'Rechteckige Teile',modeJigsaw:'Klassisches Puzzle',modeSwitchHint:'Zum Wechseln anklicken',borderLabel:'Rahmen',confirmText:'Eine Änderung des Spielmodus oder der Teilezahl beginnt einen neuen Versuch. Fortfahren?',confirmYes:'Wechseln',confirmNo:'Abbrechen',
+ countLabel:'Schwierigkeit',pieceSuffix:'Teile',perPhoto:'pro Foto',totalPieces:'insgesamt',modeLabel:'Modus',modeRect:'Rechteckige',modeJigsaw:'Klassisch',modeSwitchHint:'Zum Wechseln anklicken',borderLabel:'Rahmen',confirmText:'Eine Änderung des Spielmodus oder der Teilezahl beginnt einen neuen Versuch. Fortfahren?',confirmYes:'Wechseln',confirmNo:'Abbrechen',
  themeSwitch:'Hell / Dunkel',themeDark:'Dunkles Design',themeLight:'Helles Design',gameTitle:'Spielfeld',
  complete:'Puzzle gelöst',victoryTitle:'Herzlichen Glückwunsch!',close:'Schließen',restart:'Neuer Versuch',level:'Level',lv1:'Klarer Blick',lv2:'Spur des Hinweises',lv3:'Fertiges Bild',resTime:'Ihre Zeit',
  lvT1:'Ein stiller Triumph: Sie haben Ihren Blick ganz allein durch die Bilder geführt – ohne Hinweis, ohne Abkürzung.',lvT2:'Der Hinweis war ein Wegweiser zum Detail – gut gefunden. Zählen kann diese Runde nicht; wie wäre es mit einer Runde ganz ohne Hinweis?',lvT3:'Ein fertiges Bild – hübsch, doch nur von außen betrachtet. Setzen Sie die Teile doch einmal selbst zusammen.',lvB2:'Noch einmal ohne Hinweise',lvB3:'Selbst zusammensetzen'},
 en:{rulesTitle:'Game rules',r1:'The clock starts with the first piece you move – not when the page loads.',r2:'Level I · Pure Sight: solved without hints and without auto-solve.',r3:'Level II · Hint Trail: solved with hints.',r4:'Level III · Ready-Made Frame: auto-solve used.',r5:'Rectangular pieces: tap or drag two pieces to swap them.',r6:'Classic jigsaw: drag pieces freely; matching neighbours join into one solid block and lock in at the right place.',r7:'Switching hints on or starting auto-solve ends the “pure” status of the attempt. Changing the mode starts a new attempt.',
- countLabel:'Difficulty',pieceSuffix:'pieces',perPhoto:'per photo',totalPieces:'total',modeLabel:'Mode',modeRect:'Rectangular pieces',modeJigsaw:'Classic jigsaw',modeSwitchHint:'Click to switch',borderLabel:'Borders',confirmText:'Changing the game mode or piece count starts a new attempt. Continue?',confirmYes:'Continue',confirmNo:'Cancel',
+ countLabel:'Difficulty',pieceSuffix:'Pieces',perPhoto:'per photo',totalPieces:'total',modeLabel:'Mode',modeRect:'Rectangular',modeJigsaw:'Classic',modeSwitchHint:'Click to switch',borderLabel:'Borders',confirmText:'Changing the game mode or piece count starts a new attempt. Continue?',confirmYes:'Continue',confirmNo:'Cancel',
  themeSwitch:'Light / Dark',themeDark:'Dark theme',themeLight:'Light theme',gameTitle:'Play area',
  complete:'Puzzle completed',victoryTitle:'Congratulations!',close:'Close',restart:'New attempt',level:'Level',lv1:'Pure Sight',lv2:'Hint Trail',lv3:'Ready-Made Frame',resTime:'Your time',
  lvT1:'A quiet triumph: you guided your own eye through the pictures — no hints, no shortcuts.',lvT2:'The hint was a guide to the detail — well followed. This round cannot count; how about a round with no hints at all?',lvT3:'A ready-made frame — lovely, though seen only from the outside. Try putting the pieces together yourself.',lvB2:'Try again without hints',lvB3:'Assemble it myself'},
 ru:{rulesTitle:'Правила игры',r1:'Время идёт с первого сдвинутого фрагмента, а не с загрузки страницы.',r2:'Уровень I · Чистый взгляд: собрано без подсказок и без автосборки.',r3:'Уровень II · След подсказки: собрано с подсказками.',r4:'Уровень III · Готовый кадр: использована автосборка.',r5:'Прямоугольные фрагменты: коснитесь или перетащите два фрагмента, чтобы поменять их местами.',r6:'Классический фигурный пазл: свободно перетаскивайте детали; подходящие соседи соединяются в единый блок и фиксируются на своём месте.',r7:'Включение подсказок или запуск автосборки лишает попытку статуса «чистой». Смена режима начинает новую попытку.',
- countLabel:'Сложность',pieceSuffix:'фрагментов',perPhoto:'на фото',totalPieces:'всего',modeLabel:'Режим',modeRect:'Прямоугольные фрагменты',modeJigsaw:'Классический фигурный пазл',modeSwitchHint:'Нажмите, чтобы переключить',borderLabel:'Границы',confirmText:'Изменение режима или количества фрагментов начнёт новую попытку. Продолжить?',confirmYes:'Продолжить',confirmNo:'Отмена',
+ countLabel:'Сложность',pieceSuffix:'фрагментов',perPhoto:'на фото',totalPieces:'всего',modeLabel:'Режим',modeRect:'прямоугольные',modeJigsaw:'классические',modeSwitchHint:'Нажмите, чтобы переключить',borderLabel:'Границы',confirmText:'Изменение режима или количества фрагментов начнёт новую попытку. Продолжить?',confirmYes:'Продолжить',confirmNo:'Отмена',
  themeSwitch:'Светлая / Тёмная',themeDark:'Тёмная тема',themeLight:'Светлая тема',gameTitle:'Игровое поле',
  complete:'Пазл собран',victoryTitle:'Поздравляем!',close:'Закрыть',restart:'Новая попытка',level:'Уровень',lv1:'Чистый взгляд',lv2:'След подсказки',lv3:'Готовый кадр',resTime:'Ваше время',
  lvT1:'Тихий триумф: вы провели свой взгляд по кадрам сами — без подсказок и без обходных путей.',lvT2:'Подсказка стала проводником к детали — хорошо, что вы её заметили. В зачёт эта партия не идёт; может, соберёте без подсказок?',lvT3:'Готовый кадр — красиво, но без личного всматривания. Попробуйте собрать детали сами.',lvB2:'Ещё раз без подсказок',lvB3:'Собрать самому'}};
@@ -578,7 +615,7 @@ function lbZoom(px,py,k){const r=document.getElementById('tlbSt').getBoundingCli
   if(!l.hidden){l.hidden=true;e.preventDefault();e.stopImmediatePropagation();}else if(!t.hidden){closeTriptych();e.preventDefault();e.stopImmediatePropagation();}},true);})();
 /* ---------- puzzle border switch (jigsaw mode; default from REL.puzzle.border, ON if absent) ---------- */
 var userBorder=false;
-var BT={de:['AN','AUS'],en:['ON','OFF'],ru:['ВКЛ','ВЫКЛ']};
+var BT={de:['Ausschalten','Einschalten'],en:['Turn off','Turn on'],ru:['выключить','включить']};
 function borderOn(){return userBorder!==undefined?userBorder:!(REL.puzzle&&REL.puzzle.border===false);}
 function borderUI(){const l=BT[lang]||BT.en,on=borderOn(),b=$('#borderBtn');if(!b)return;b.textContent=on?l[0]:l[1];b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',t('borderLabel')+': '+b.textContent);b.title=t('borderLabel')+': '+b.textContent;}
 $('#borderBtn').addEventListener('click',()=>{const on=!borderOn();userBorder=on;engineEval('setBorder('+on+')');if(!attemptStarted())restartAttempt();borderUI();});
